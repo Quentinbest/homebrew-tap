@@ -1,0 +1,62 @@
+name: Update Linen
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify release and update cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cask=Casks/linen.rb
+          release=$(gh api repos/Quentinbest/Linen/releases/latest)
+          tag=$(jq -er '.tag_name' <<< "$release")
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          version=${tag#v}
+          current=$(awk -F'"' '/^  version / {print $2}' "$cask")
+          [[ $current =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          if dpkg --compare-versions "$version" lt "$current" ||
+             [[ $version == "$current" && $GITHUB_EVENT_NAME == schedule ]]; then
+            echo "Linen $current is already current or newer."
+            exit 0
+          fi
+
+          for arch in aarch64 x64; do
+            file="Linen_${version}_${arch}.dmg"
+            digest=$(jq -er --arg file "$file" '.assets[] | select(.name == $file) | .digest' <<< "$release")
+            [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
+            curl -fsSL "https://github.com/Quentinbest/Linen/releases/download/$tag/$file" -o "$RUNNER_TEMP/$file"
+            echo "${digest#sha256:}  $RUNNER_TEMP/$file" | sha256sum --check
+            case "$arch" in
+              aarch64) arm=${digest#sha256:} ;;
+              x64) intel=${digest#sha256:} ;;
+            esac
+          done
+
+          sed -i -E \
+            -e "s/^  version .*/  version \"$version\"/" \
+            -e "/^  sha256 arm:/s/[a-f0-9]{64}/$arm/" \
+            -e "/^ +intel:/s/[a-f0-9]{64}/$intel/" "$cask"
+          grep -Fq "version \"$version\"" "$cask"
+          grep -Eq "^  sha256 arm: +\"$arm\"" "$cask"
+          grep -Eq "^ +intel: +\"$intel\"" "$cask"
+          if [[ $version == "$current" ]]; then
+            git diff --exit-code -- "$cask"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(cask): update Linen to $version" -- "$cask"
+          git push
