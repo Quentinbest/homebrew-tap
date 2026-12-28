@@ -1,9 +1,9 @@
 cask "linen" do
   arch arm: "aarch64", intel: "x64"
 
-  version "0.8.0"
-  sha256 arm:   "6b47def5eab1cc067697cc63044818c4c1dba47e0d6f187015a3f57f37a63e0b",
-         intel: "84e578eee9a3911091db5097c094607188d7707f165a7fbfed1746a487a43539"
+  version "0.8.1"
+  sha256 arm:   "9a42e4d97f9a8eba95286b863e4dea1dc8cf7769e02d16b6ea98da0d9c0a5a22",
+         intel: "c1d55f145108b298450e0e7c2799b9a03c5085805d75c9fe23c0dbbe7f34168a"
 
   url "https://github.com/Quentinbest/Linen/releases/download/v#{version}/Linen_#{version}_#{arch}.dmg"
   name "Linen"
