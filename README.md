@@ -20,7 +20,7 @@ brew upgrade --cask --greedy quentinbest/tap/linen
 
 ## 同步 Linen 正式版
 
-[Update Linen](https://github.com/Quentinbest/homebrew-tap/actions/workflows/update-linen.yml) 每 15 分钟检查一次 GitHub 上的最新正式版。发布后也可以在该页面点击 **Run workflow** 立即检查。
+[Update Linen](https://github.com/Quentinbest/homebrew-tap/actions/workflows/update-linen.yml) 每 15 分钟检查一次 GitHub 上的最新正式版。发布后也可以在该页面点击 **Run workflow** 立即检查并复核当前版本的安装包。
 
 工作流只接受 `vX.Y.Z` 格式的新版本。它会下载两个架构的 DMG，分别计算 SHA256 并与 GitHub 记录的摘要核对。两个文件都通过校验后，工作流才会把版本号和校验值一起提交到 `main`。
 

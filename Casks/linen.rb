@@ -11,7 +11,7 @@ cask "linen" do
   homepage "https://github.com/Quentinbest/Linen"
 
   auto_updates true
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Linen.app"
 end
