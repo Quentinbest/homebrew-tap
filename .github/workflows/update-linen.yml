@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-linen
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -27,6 +31,7 @@ jobs:
           version=${tag#v}
           current=$(awk -F'"' '/^  version / {print $2}' "$cask")
           [[ $current =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "Trigger $GITHUB_EVENT_NAME, latest Linen $version, current cask $current"
           if dpkg --compare-versions "$version" lt "$current" ||
              [[ $version == "$current" && $GITHUB_EVENT_NAME == schedule ]]; then
             echo "Linen $current is already current or newer."
