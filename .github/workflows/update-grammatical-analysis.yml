@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.repository == 'Quentinbest/homebrew-tap' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,43 +27,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 .github/scripts/update_cask.py grammatical-analysis
           cask=Casks/grammatical-analysis.rb
-          release=$(gh api repos/Quentinbest/grammatical-analysis/releases/latest)
-          tag=$(jq -er '.tag_name' <<< "$release")
-          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          version=${tag#v}
-          current=$(awk -F'"' '/^  version / {print $2}' "$cask")
-          [[ $current =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          grep -Fxq "  version \"$current\"" "$cask"
-          current_sha=$(awk -F'"' '/^  sha256 / {print $2}' "$cask")
-          [[ $current_sha =~ ^[a-f0-9]{64}$ ]] || exit 1
-          grep -Fxq "  sha256 \"$current_sha\"" "$cask"
-          echo "Trigger $GITHUB_EVENT_NAME, latest Grammatical Analysis $version, current cask $current"
-          if dpkg --compare-versions "$version" lt "$current" ||
-             [[ $version == "$current" && $GITHUB_EVENT_NAME == schedule ]]; then
-            echo "Grammatical Analysis $current is already current or newer."
-            exit 0
-          fi
-
-          file="Grammatical.Analysis_${version}_universal.dmg"
-          digest=$(jq -er --arg file "$file" '.assets[] | select(.name == $file) | .digest' <<< "$release")
-          [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]] || exit 1
-          sha=${digest#sha256:}
-          curl -fsSL "https://github.com/Quentinbest/grammatical-analysis/releases/download/$tag/$file" -o "$RUNNER_TEMP/$file"
-          echo "$sha  $RUNNER_TEMP/$file" | sha256sum --check
-
-          if [[ $version == "$current" ]]; then
-            [[ $sha == "$current_sha" ]] || exit 1
-            exit 0
-          fi
-
-          sed -i -E \
-            -e "s/^  version .*/  version \"$version\"/" \
-            -e "s/^  sha256 .*/  sha256 \"$sha\"/" "$cask"
-          grep -Fxq "  version \"$version\"" "$cask"
-          grep -Fxq "  sha256 \"$sha\"" "$cask"
+          if git diff --quiet -- "$cask"; then exit 0; fi
+          git diff --check -- "$cask"
+          version=$(awk -F'"' '/^  version / {print $2}' "$cask")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(cask): update Grammatical Analysis to $version" -- "$cask"
           git pull --rebase origin main
-          git push
+          git push origin HEAD:main
