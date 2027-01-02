@@ -1,6 +1,6 @@
 cask "grammatical-analysis" do
-  version "0.12.1"
-  sha256 "393e8662a76f2dd7b361ff3819968ebeb10abf597b8517cf20cca8e255c829cb"
+  version "0.13.0"
+  sha256 "37aa8fdee6526598b6c581d702077fb5c41e6ee991adbf17a65b678af2230fef"
 
   url "https://github.com/Quentinbest/grammatical-analysis/releases/download/v#{version}/Grammatical.Analysis_#{version}_universal.dmg"
   name "Grammatical Analysis"
